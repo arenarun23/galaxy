@@ -1238,19 +1238,44 @@ function BigBangApp(CFG) {
       const lab = document.createElement('div'); lab.className = 'plab hidden'; lab.textContent = n; document.body.appendChild(lab);
       return { pt, a, lab, ph: R() * 6.2832 };
     });
+    // 카이퍼 벨트 (30~55 AU, 도넛 모양 원반) + 명왕성
+    const kuiper = new THREE.Group(); solarGroup.add(kuiper);
+    { const kp = []; for (let i = 0; i < 2600; i++) { const a = 30 + Math.pow(R(), 0.8) * 25, th = R() * 6.2832, r = pr(a), y = r * Math.tan(gauss() * 0.09); kp.push(Math.cos(th) * r, y, Math.sin(th) * r); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(kp, 3));
+      const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xbfd8ff, size: 1.6 * DPR, sizeAttenuation: false, transparent: true, opacity: 0.75, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+      pts.frustumCulled = false; pts.renderOrder = 8; kuiper.add(pts); }
+    const pluto = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3)), new THREE.PointsMaterial({ color: 0xe8d2b8, size: 3.5 * DPR, sizeAttenuation: false, depthTest: false, depthWrite: false, transparent: true }));
+    pluto.frustumCulled = false; pluto.renderOrder = 8; solarGroup.add(pluto);
+    // 오르트 구름 (약 2,000~100,000 AU): 안쪽은 납작한 도넛, 바깥은 공 모양 — 거리는 크게 줄여 그림
+    const po = a => 0.6 * (1 + 0.7 * Math.log10(a / 30));
+    const oort = new THREE.Group(); oort.visible = false; solarGroup.add(oort);
+    { const op = []; for (let i = 0; i < 6000; i++) { const inner = R() < 0.35; const a = inner ? 2000 * Math.pow(10, R()) : 20000 * Math.pow(5, R()); const d = randDir(); if (inner) d.y *= 0.35; d.normalize().multiplyScalar(po(a) * (inner ? Math.hypot(d.x, d.z) * 0.15 + 0.92 : 1)); op.push(d.x, d.y, d.z); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(op, 3));
+      const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xa9c4ff, size: 1.5 * DPR, sizeAttenuation: false, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+      pts.frustumCulled = false; pts.renderOrder = 8; oort.add(pts); }
+    const xLabs = ['명왕성', '카이퍼 벨트', '오르트 구름'].map(n => { const l = document.createElement('div'); l.className = 'plab hidden'; l.textContent = n; document.body.appendChild(l); return l; });
     function solarNormal() { return home.axis.clone().applyAxisAngle(home.basis[0], 60 * D2R).applyAxisAngle(home.axis, home.spin * S.t); } // 태양계 궤도면은 은하 원반과 약 60° 기울어 있음
     const qTmp = new THREE.Quaternion();
-    function updateSolar(on, now, rip = 1) {
+    function updateSolar(on, now, rip = 1, showOort = false) {
       solarGroup.visible = !!on; solarGroup.children.forEach(c => { if (c.isLine) c.material.opacity = 0.35 / rip; });
-      if (!on) { planetDots.forEach(d => d.lab.classList.add('hidden')); return; }
+      if (!on) { planetDots.forEach(d => d.lab.classList.add('hidden')); xLabs.forEach(l => l.classList.add('hidden')); return; }
       solarGroup.position.copy(mwPoint(SUN_MW[0], SUN_MW[1]));
       solarGroup.quaternion.copy(qTmp.setFromUnitVectors(new V3(0, 1, 0), solarNormal()));
       const close = camera.position.distanceTo(solarGroup.position) < 12;
       for (const d of planetDots) {
         const ang = d.ph + now / 1000 * (6.2832 / 8) / Math.pow(d.a, 1.5);
         const r = pr(d.a) * Math.pow(rip, 0.6 + d.a / 60); d.pt.position.set(Math.cos(ang) * r, 0, Math.sin(ang) * r);
-        if (close && rip < 1.3) placeLabel(d.lab, d.pt.position.clone().applyQuaternion(solarGroup.quaternion).add(solarGroup.position)); else d.lab.classList.add('hidden');
+        if (close && rip < 1.3 && !showOort) placeLabel(d.lab, d.pt.position.clone().applyQuaternion(solarGroup.quaternion).add(solarGroup.position)); else d.lab.classList.add('hidden');
       }
+      const toW = v => v.clone().applyQuaternion(solarGroup.quaternion).add(solarGroup.position);
+      kuiper.rotation.y = -now / 1000 * (6.2832 / 8) / Math.pow(42, 1.5); kuiper.scale.setScalar(Math.pow(rip, 1.4));
+      { const e = 0.25, a = 39.5, th = 1.3 + now / 1000 * (6.2832 / 8) / Math.pow(a, 1.5), rr = pr(a * (1 - e * e) / (1 + e * Math.cos(th))) * Math.pow(rip, 1.4), inc = 17 * D2R;
+        pluto.position.set(Math.cos(th) * rr, Math.sin(th) * rr * Math.sin(inc), Math.sin(th) * rr * Math.cos(inc)); }
+      oort.visible = showOort; oort.rotation.y = -now / 1000 * 0.004;
+      if (close && rip < 1.3) {
+        if (!showOort) { placeLabel(xLabs[0], toW(pluto.position)); placeLabel(xLabs[1], toW(new V3(pr(55), 0, 0))); xLabs[2].classList.add('hidden'); }
+        else { xLabs[0].classList.add('hidden'); placeLabel(xLabs[1], toW(new V3(pr(55), 0, 0))); placeLabel(xLabs[2], solarGroup.position.clone().add(new V3(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(po(60000)))); }
+      } else xLabs.forEach(l => l.classList.add('hidden'));
     }
     // 태양계 위치: 은하 중심에서 약 2만 6천 광년 = 우리 은하 반지름(5만 광년)의 약 0.52, 두 큰 나선팔 사이(오리온 팔)
     const SUN_RT = 0.52 / (SIZE_K / 2), SUN_TH = Math.log(SUN_RT / SP[2].r0) / SP[2].tp + Math.PI / 2 * 0.85;
@@ -1258,11 +1283,14 @@ function BigBangApp(CFG) {
     const CAT = [
       { cat: '별', items: [
         { id: 'sun', name: '태양', size: '지름 약 139만 km', dist: '지구에서 약 1억 5천만 km', text: '우리 태양계의 중심별이에요. 다른 별의 크기를 잴 때 기준이 돼요. 우리 은하 중심(궁수자리 A*)에서 약 2만 6천 광년 떨어진 곳에 있어요.', mw: SUN_MW, cell: 0, vis: 0.6, ratio: 1 },
-        { id: 'solar', name: '태양계', size: '해왕성 궤도 지름 약 90억 km (빛으로 약 8시간)', dist: '우리 은하 중심에서 약 2만 6천 광년', text: '태양과 수성·금성·지구·화성·목성·토성·천왕성·해왕성이 모인 곳이에요. 우리 은하의 두 큰 나선팔 사이(오리온 팔)에 있고, 약 2억 3천만 년에 한 바퀴씩 은하 중심을 돌아요.', mw: SUN_MW, cell: 0, vis: 0.5, solar: true, camDist: 1.7, minT: 92 },
         { id: 'sirius', name: '시리우스 A', size: '태양 지름의 약 1.7배', dist: '약 8.6광년', text: '밤하늘에서 가장 밝게 보이는 별이에요. 태양보다 뜨거워서 푸르스름한 흰색이에요.', mw: [0.5, 2.3], cell: 1, vis: 1.2, ratio: 1.7 },
         { id: 'betelgeuse', name: '베텔게우스', size: '태양 지름의 약 700배', dist: '약 550~700광년', text: '오리온자리 어깨의 붉은 초거성이에요. 태양 자리에 두면 화성 궤도를 넘어설 만큼 커요.', mw: [0.48, 2.5], cell: 2, vis: 2.6, ratio: 700 },
         { id: 'uy', name: '방패자리 UY', size: '태양 지름의 약 900~1,700배', dist: '약 5,900광년', text: '한때 가장 큰 별로 알려졌던 적색 초거성이에요. 측정 방법에 따라 크기 값이 많이 달라요.', mw: [0.55, 2.9], cell: 3, vis: 2.8, ratio: 1200 },
         { id: 'st218', name: '스티븐슨 2-18', size: '태양 지름의 약 2,000배', dist: '약 1만 9천 광년', text: '지금까지 알려진 가장 큰 별 후보 중 하나예요. 태양 자리에 두면 토성 궤도까지 닿아요.', mw: [0.62, 3.3], cell: 4, vis: 3.2, ratio: 2000 }
+      ] },
+      { cat: '태양계', items: [{ id: 'solar', name: '태양계', size: '해왕성 궤도 지름 약 90억 km (빛으로 약 8시간)', dist: '우리 은하 중심에서 약 2만 6천 광년', text: '태양과 수성·금성·지구·화성·목성·토성·천왕성·해왕성이 모인 곳이에요. 우리 은하의 두 큰 나선팔 사이(오리온 팔)에 있고, 약 2억 3천만 년에 한 바퀴씩 은하 중심을 돌아요.', mw: SUN_MW, cell: 0, vis: 0.5, solar: true, camDist: 1.7, minT: 92 },
+        { id: 'kuiper', name: '카이퍼 벨트', size: '태양에서 약 30~55 AU (1 AU = 지구와 태양 사이 거리)', dist: '해왕성 궤도 바깥', text: '해왕성 바깥에 얼음 천체들이 도넛 모양 원반으로 모여 있는 곳이에요. 명왕성도 여기에 있고, 짧은 주기 혜성이 이곳에서 와요.', mw: SUN_MW, cell: 0, vis: 0.5, solar: true, camDist: 2.4, minT: 92, outer: 'kuiper' },
+        { id: 'oort', name: '오르트 구름', size: '태양에서 약 2,000~100,000 AU (바깥 끝은 약 1.6광년)', dist: '태양계의 가장 바깥', text: '태양계 전체를 공처럼 감싸고 있다고 생각되는 얼음 천체 구름이에요. 너무 멀고 어두워서 아직 직접 본 적은 없고, 긴 주기 혜성이 여기서 온다고 추정해요.', mw: SUN_MW, cell: 0, vis: 0.5, solar: true, camDist: 6.5, minT: 92, outer: 'oort' }
       ] },
       { cat: '성운', items: [
         { id: 'orion', name: '오리온 성운', size: '지름 약 24광년', dist: '약 1,300광년', text: '맨눈으로도 보이는 가장 가까운 큰 별 탄생 구역이에요. 지금도 새 별들이 태어나고 있어요.', mw: [0.5, 2.0], cell: 5, vis: 3 },
@@ -1323,7 +1351,7 @@ function BigBangApp(CFG) {
       else if (it.str) { const st = STR[it.str]; const getT = () => (st.around ? galCenter(st.around) : st.c.clone().multiplyScalar(lastState.exp * BASE)); const R_ = st.size / 2 * BASE * lastState.exp; flyTo('obj', 2.8, null, { getT, dist: R_ * (st.sphere ? 3.2 : 2.6), dir: st.dir ? st.dir.clone() : new V3(0.6, 0.45, 0.66).normalize() }); }
       setText('focus-title', it.name);
       const fc = el('focus-card');
-      if (fc) { el('focus-text').innerHTML = '<b class="fz">' + it.size + '</b><br><span class="fd">거리: ' + it.dist + '</span><br>' + it.text + (it.solar ? '<br><small>※ 행성 크기와 거리는 보이도록 크게 바꿔서 표시했어요. 실제 태양계는 은하에 비하면 점보다도 훨씬 작아요.</small>' : it.mw ? '<br><small>※ 별과 성운은 보이도록 아주 크게 키워서 표시했어요.</small>' : it.str ? '<br><small>※ 위치는 예시이고, 크기는 우주 전체와 같은 비율이에요.</small>' : ''); fc.dataset.kind = 'obj'; fc.classList.remove('hidden'); }
+      if (fc) { el('focus-text').innerHTML = '<b class="fz">' + it.size + '</b><br><span class="fd">거리: ' + it.dist + '</span><br>' + it.text + (it.outer === 'oort' ? '<br><small>※ 거리는 아주 많이 줄여서 그렸어요. 실제 오르트 구름 바깥 끝은 해왕성 궤도보다 약 3,300배 멀어요.</small>' : it.solar ? '<br><small>※ 행성 크기와 거리는 보이도록 바꿔서 표시했어요. 실제 태양계는 은하에 비하면 점보다도 훨씬 작아요.</small>' : it.mw ? '<br><small>※ 별과 성운은 보이도록 아주 크게 키워서 표시했어요.</small>' : it.str ? '<br><small>※ 위치는 예시이고, 크기는 우주 전체와 같은 비율이에요.</small>' : ''); fc.dataset.kind = 'obj'; fc.classList.remove('hidden'); }
       const lab = el('obj-label'); if (lab) { lab.textContent = it.pair ? '약 250만 광년' : it.link === 'mwsun' ? '약 2만 6천 광년' : it.name; lab.classList.remove('hidden'); }
     }
     function objPos() {
@@ -1347,7 +1375,7 @@ function BigBangApp(CFG) {
       pairLine.visible = linked;
       if (!linked) { if (lab2) lab2.classList.add('hidden'); if (lab3) lab3.classList.add('hidden'); }
       if (!show) { objSprite.visible = false; structGroup.children.forEach(o => o.visible = false); if (lab) lab.classList.add('hidden'); return; }
-      updateSolar(show && it.solar, now);
+      updateSolar(show && it.solar, now, 1, !!(it && it.outer === 'oort'));
       if (show && it.str && STR[it.str].around) {
         const st = STR[it.str];
         if (lab2) { lab2.textContent = '우리 은하 (여기)'; placeLabel(lab2, galCenter(home)); }
