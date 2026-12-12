@@ -14,7 +14,7 @@ T={
    voice='정밀하고 차분한 천문대 관제실 — 숫자를 정확히 읽어 주는 계기판',
    colour='깊은 청흑색, 청록 계기선, 필라멘트의 보라빛 파랑, 산호색 경고 / IBM Plex Sans KR + IBM Plex Mono 숫자',
    graph='checked', cfg=dict(theme='B',stars=80000,gas=70000,gasBright=0.13,gasColor=[0.38,0.45,1.0],gasSize=1.0,starSize=1.0,sprite=0.7,wire=0.07,cmbNow=0.13,bhBright=1.6,autoRotate=True,bloom=dict(strength=0.9,radius=0.6,threshold=0.38,bhMul=0.55),farA=0.3,starMax=4)),
- 'C':dict(title='빅뱅 시뮬레이터 시안 C 우주 탐험대',
+ 'C':dict(title='빅뱅 시뮬레이터',
    search='3D 빅뱅 우주 진화 시뮬레이터의 시안 C. 시대 카드와 큰 버튼으로 빅뱅부터 지금까지 따라가고, 탐험 투어가 첫 별, 은하, 블랙홀로 카메라를 데려간다. 교실 화면에 띄우기 좋은 둥근 카드와 노란 강조색의 탐험 앱 스타일. 빅뱅, 우주의 역사, 우주 종말 시나리오.',
    fonts='https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap',
    voice='다정한 탐험 안내자 — 교실 앞 화면에서 함께 읽기 좋은 크고 쉬운 말',
