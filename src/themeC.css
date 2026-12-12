@@ -1,0 +1,62 @@
+<style>
+/* 시안 C · 우주 탐험대: 교실 화면에 띄워 함께 보는 탐험 카드, 크고 둥근 버튼 */
+.theme-C{--fh:'Jua',system-ui,sans-serif;--fb:'Gowun Dodum',system-ui,sans-serif;--fn:'Jua',system-ui,sans-serif;--acc:#ffd166;--acc2:#ffd166;--panel:rgba(14,19,58,.86);--line:rgba(140,155,255,.3);--r:20px;--mbg:#111748}
+.theme-C .c-only{display:block!important}
+.theme-C #era-chips{display:none!important}
+.theme-C #era-ticks{display:block!important}
+.theme-C .nav #tour-btn{display:inline-flex!important}
+.theme-C #era-text{display:none!important}
+.theme-C .info{left:16px;transform:none;top:16px;width:min(420px,calc(100vw - 32px));text-align:left}
+.theme-C .info .toggle-header{justify-content:space-between;min-height:40px;padding-top:10px}
+.theme-C .info h1{font:400 15px/1 var(--fh);color:#aab4ff}
+.theme-C .info .toggle-icon{position:static}
+.theme-C #era-name{font:400 clamp(26px,4vw,36px)/1.1 var(--fh);color:var(--acc);margin:2px 0 8px}
+.theme-C #info-desc-display{font-size:15px;line-height:1.6;color:#e8ebff;margin:0 0 10px}
+.theme-C #info-content{display:flex;flex-direction:column;align-items:flex-start}
+.theme-C .read{display:inline-flex;margin:4px 0 0;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.07);font-size:14px}
+.theme-C #info-content .read{flex:none}
+.theme-C #time-display .big{font-size:24px;color:#fff}
+.theme-C .read .note{display:none}
+.theme-C #play-btn{width:60px;height:60px;background:#ff7b5c;color:#fff;box-shadow:0 6px 0 #c4482c}
+.theme-C #play-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c4482c}
+.theme-C .nav button{font-family:var(--fh);font-size:15px;min-height:46px;padding:8px 13px;background:#1d2566;border:2px solid #3a45a3}
+.theme-C .nav button:hover{background:#28318a}
+.theme-C .nav #tour-btn{background:#ffd166;color:#1b1f4a;border-color:#ffd166}
+.theme-C .nav #btn-web.on{background:#6cc6ff;border-color:#6cc6ff;color:#0b1030}
+.theme-C .nav #tour-btn.on{background:#ff7b5c;border-color:#ff7b5c;color:#fff}
+.theme-C .nav .doom{background:#3a1f4f;border-color:#7a3f8f;color:#ffd4f3}
+.theme-C .btn{background:#ffd166;color:#1b1f4a;font-family:var(--fh);font-size:18px;font-weight:400}
+.theme-C .mbox h2,.theme-C .dbtn b{font-weight:400}
+.theme-C .chip{background:#1a2160;border:2px solid #333d96}
+.theme-C .chip b{font-weight:400;font-size:15px}
+.theme-C .chip.on{background:#ffd166;border-color:#ffd166}
+.theme-C input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(170,180,255,.3)}
+.theme-C input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(170,180,255,.3)}
+.theme-C input[type=range]::-webkit-slider-thumb{width:20px;height:20px;margin-top:-8px;background:#ffd166;box-shadow:0 0 12px rgba(255,209,102,.7)}
+.theme-C input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;background:#ffd166}
+.theme-C .tl .ends{margin-bottom:26px;font-family:var(--fh);font-size:13px;color:#aab4ff}
+.theme-C .tl .mid{display:none}
+.theme-C .tick{cursor:pointer;pointer-events:auto}
+.theme-C .tick i{background:#ffd166;opacity:.8;height:9px}
+.theme-C .tick em{font-family:var(--fh);font-size:13px;color:#e8ebff;bottom:10px}
+.theme-C .tick:hover em{color:#ffd166}
+.theme-C .tick s{position:absolute;top:22px;left:0;transform:translateX(-50%);text-decoration:none;font-size:11.5px;color:#ffd166;white-space:nowrap}
+.theme-C .tl{padding-bottom:16px}
+.theme-C .tick.al-r em,.theme-C .tick.al-r s{transform:translateX(-92%)}
+.theme-C .tick.al-l em,.theme-C .tick.al-l s{transform:translateX(-8%)}
+.theme-C .cam .h{font-family:var(--fh);font-size:14px;color:#aab4ff}
+.theme-C .graph{top:auto;bottom:300px}
+.theme-C #focus-card{left:auto;right:362px;bottom:auto;top:72px}
+.theme-C #atlas-panel{border:2px solid #3a45a3}
+.theme-C #atlas-panel h3,.theme-C #atlas-list h4{font-weight:400}
+.theme-C .nav #btn-atlas{background:#2b1f66;border-color:#6b5bd6}
+.theme-C #focus-card{border:2px solid #ffd166;bottom:auto}
+.theme-C #focus-card h3{font:400 20px/1.2 var(--fh)}
+.theme-C #tour-card{text-align:center}
+.theme-C #tour-card .ts{font:400 13px var(--fh);color:#aab4ff}
+.theme-C #tour-card h3{margin:4px 0 6px;font:400 28px/1.15 var(--fh);color:#ffd166}
+.theme-C #tour-card p{margin:0 0 14px;font-size:17px;line-height:1.6;word-break:keep-all}
+.theme-C.touring .info{display:none}
+@media(max-width:1100px){.theme-C #focus-card{right:16px;top:auto;bottom:310px}}
+@media(max-width:760px){.theme-C #focus-card{top:200px;bottom:auto}.theme-C .tick em,.theme-C .tick s{display:none}.theme-C .tl{padding-bottom:0}.theme-C .tl .ends{margin-bottom:10px}.theme-C .info{left:12px;transform:none;width:calc(100vw - 92px)}.theme-C #info-desc-display{font-size:14px}.theme-C .read{font-size:12.5px;padding:4px 10px}.theme-C #time-display .big{font-size:18px}.theme-C .nav button{font-size:14px;min-height:44px;padding:6px 12px}}
+</style>

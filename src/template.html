@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="{{SEARCH}}">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="{{FONTS}}" rel="stylesheet">
+<style>
+/* VOICE: {{VOICE}}
+   IDEA: 망원경 너머로 실제 우주를 들여다보는 관측 화면 — 은하·블랙홀은 실제 사진의 생김새를 따른다
+   PICTURE: 화면 전체를 채우는 3D 우주 (픽셀로 그린 은하 사진, 광선 추적 블랙홀, 플랑크 지도 CMB)
+   COLOUR and TYPE: {{COLOUR}}
+   LAYOUT: 우주는 화면 가득, 정보는 가장자리 패널, 시간은 아래 타임라인 */
+:root{color-scheme:dark;--bg:#000;--ink:#e9edf3;--mute:#94a0b2;--line:rgba(255,255,255,.14);--panel:rgba(10,13,20,.72);--acc:#a9c8ff;--acc2:#ffcf8a;--r:12px;--fh:system-ui,sans-serif;--fb:system-ui,sans-serif;--fn:var(--fb)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--ink);font:15px/1.5 var(--fb);user-select:none;-webkit-user-select:none;touch-action:none}
+button,select,input{font:inherit;color:inherit}
+.hidden{display:none!important}
+.fade{opacity:0!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="theme-{{THEME}}">
+<style>
+#debug-log{position:fixed;inset:0 0 auto;z-index:9999;background:#b91c1c;color:#fff;font-size:12px;padding:8px;max-height:30vh;overflow:auto}
+#initial-loader{position:fixed;inset:0;z-index:9998;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .45s}
+#initial-loader h1{margin:0;font:700 34px/1.1 var(--fh);letter-spacing:-.01em}
+#initial-loader p{margin:0;color:var(--mute);font-size:14px}
+.spin{width:26px;height:26px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#canvas-container{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1}
+#canvas-container canvas{display:block;touch-action:none}
+</style>
+<div id="debug-log" hidden></div>
+<div id="initial-loader"><h1>빅뱅 시뮬레이터</h1><div class="spin"></div><p>은하와 블랙홀을 그리는 중이에요…</p></div>
+<div id="canvas-container"></div>
+
+<style>
+.modal{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .4s;padding:16px}
+.mbox{background:var(--mbg,#0c1018);border:1px solid var(--line);border-radius:calc(var(--r) + 6px);padding:clamp(22px,4vw,40px);max-width:560px;width:100%;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.mbox h2{margin:0 0 12px;font:700 clamp(26px,4vw,38px)/1.1 var(--fh);text-wrap:balance}
+.mbox p{margin:0 0 22px;color:#cdd4df;font-size:16px;line-height:1.65;word-break:keep-all}
+.mbox .warn{color:var(--acc2);font-weight:700}
+.btn{min-height:44px;padding:10px 26px;border-radius:999px;border:1px solid transparent;background:var(--acc);color:#071020;font-weight:700;cursor:pointer;transition:filter .2s,transform .2s}
+.btn:hover{filter:brightness(1.1)}.btn:focus-visible,.nav button:focus-visible,.chip:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.mbox.wide{max-width:860px}
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:6px 0 18px}
+.dbtn{display:flex;gap:14px;align-items:center;text-align:left;min-height:76px;padding:14px 16px;border-radius:var(--r);border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;transition:border-color .2s,background .2s}
+.dbtn svg{flex:none;width:38px;height:38px}
+.dbtn b{display:block;font:700 19px/1.2 var(--fh)}.dbtn span{display:block;color:var(--mute);font-size:13.5px;margin-top:3px;word-break:keep-all}
+.dbtn:hover{background:rgba(255,255,255,.08);border-color:var(--hc)}
+.dbtn.span2{grid-column:1/-1}
+.link{background:none;border:0;color:var(--mute);text-decoration:underline;text-underline-offset:4px;cursor:pointer;min-height:44px;padding:8px 14px}
+.link:hover{color:#fff}
+@media(max-width:600px){.dgrid{grid-template-columns:1fr}.dbtn{min-height:64px}}
+</style>
+<div id="welcome-modal" class="modal hidden fade"><div class="mbox">
+  <h2>시뮬레이션 안내</h2>
+  <p>이 빅뱅 시나리오는 학생들이 이해하기 쉽도록 만든 내용으로<br><span class="warn">실제 우주의 역사와 차이가 있습니다.</span><br>은하와 블랙홀은 실제 관측 사진의 생김새를 참고해 그렸어요.<br>은하를 두 번 누르면 그 은하로 다가가요.</p>
+  <button id="btn-welcome-close" class="btn">확인</button>
+</div></div>
+<div id="pre-doomsday-modal" class="modal hidden fade"><div class="mbox">
+  <h2>우주의 끝자락</h2>
+  <p>아주 먼 미래, 인류는 사라지고 없을 수도 있는 그때에<br>우주의 끝이 어떻게 될지 몇 가지 시나리오를 확인해 봅시다.</p>
+  <button id="btn-pre-doom-close" class="btn">확인</button>
+</div></div>
+<div id="doomsday-modal" class="modal hidden fade"><div class="mbox wide">
+  <h2>우주의 끝 고르기</h2>
+  <p>시뮬레이션이 지금 우주 나이인 138억 년에 도착했어요. 과학자들이 생각하는 다섯 가지 미래 중 하나를 골라 보세요.</p>
+  <div class="dgrid">
+    <button id="btn-doom-freeze" class="dbtn" style="--hc:#8fd3ff"><svg viewBox="0 0 40 40" fill="none" stroke="#8fd3ff" stroke-width="2.2" stroke-linecap="round"><path d="M20 4v32M6 12l28 16M6 28l28-16M16 6l4 4 4-4M16 34l4-4 4 4"/></svg><div><b>빅 프리즈</b><span>끝없이 팽창하며 차갑게 식어 버림</span></div></button>
+    <button id="btn-doom-rip" class="dbtn" style="--hc:#ff7a6b"><svg viewBox="0 0 40 40" fill="none" stroke="#ff7a6b" stroke-width="2.2" stroke-linecap="round"><path d="M20 20l-12-12M20 20l12-12M20 20l-14 10M20 20l14 10M20 20v16"/><circle cx="20" cy="20" r="3" fill="#ff7a6b"/></svg><div><b>빅 립</b><span>암흑 에너지가 시공간을 찢어 버림</span></div></button>
+    <button id="btn-doom-crunch" class="dbtn" style="--hc:#ffb35c"><svg viewBox="0 0 40 40" fill="none" stroke="#ffb35c" stroke-width="2.2" stroke-linecap="round"><path d="M20 20c0-3 3-5 6-4s5 5 3 9-8 6-12 4-7-8-5-13 9-9 15-7"/></svg><div><b>빅 크런치</b><span>거꾸로 수축해 뜨거운 한 점으로</span></div></button>
+    <button id="btn-doom-bounce" class="dbtn" style="--hc:#d7a3ff"><svg viewBox="0 0 40 40" fill="none" stroke="#d7a3ff" stroke-width="2.2" stroke-linecap="round"><path d="M8 20a12 12 0 0 1 21-8M32 20a12 12 0 0 1-21 8"/><path d="M29 5v7h-7M11 35v-7h7"/></svg><div><b>빅 바운스</b><span>수축의 반동으로 새로운 빅뱅</span></div></button>
+    <button id="btn-doom-slurp" class="dbtn span2" style="--hc:#7ff0f0"><svg viewBox="0 0 40 40" fill="none" stroke="#7ff0f0" stroke-width="2.2"><circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="7" fill="#7ff0f0" fill-opacity=".25"/></svg><div><b>빅 슬러프</b><span>진공 붕괴 거품이 퍼지며 모든 것을 지움</span></div></button>
+  </div>
+  <button id="btn-doom-close" class="link">닫기 (지금 상태 유지)</button>
+</div></div>
+
+<style>
+#scenario-subtitle{position:fixed;top:33%;left:50%;transform:translateX(-50%);width:min(94vw,1000px);text-align:center;pointer-events:none;z-index:60;transition:opacity .5s}
+#scenario-title{margin:0 0 4px;font:800 clamp(24px,3.2vw,38px)/1.05 var(--fh);color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.9)}
+#scenario-desc{margin:0;font:700 clamp(15px,1.9vw,22px)/1.35 var(--fb);color:#fff;text-shadow:0 3px 10px rgba(0,0,0,.95),0 0 24px rgba(0,0,0,.8);word-break:keep-all}
+[data-doom=freeze] #scenario-title{color:#cfeeff}[data-doom=rip] #scenario-title{color:#ffb0a0}[data-doom=crunch] #scenario-title{color:#ffd09a}[data-doom=bounce] #scenario-title{color:#ecd0ff}[data-doom=slurp] #scenario-title{color:#c9ffff}
+#scenario-time{margin:0 0 8px;font:700 clamp(14px,1.6vw,18px)/1.2 var(--fb);color:#ffd9a8;text-shadow:0 2px 8px #000}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:55}
+#toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-20px);z-index:400;background:rgba(10,14,22,.92);border:1px solid var(--line);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.35s;pointer-events:none;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+<div id="scenario-subtitle" class="hidden"><h2 id="scenario-title"></h2><p id="scenario-time"></p><p id="scenario-desc"></p></div>
+<div id="flash"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<style>
+#ui-layer{position:absolute;inset:0;pointer-events:none;z-index:10;transition:opacity 1s}
+.panel{position:absolute;pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.toggle-header{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;min-height:44px;padding:8px 14px}
+.toggle-icon{width:20px;height:20px;color:var(--mute);transition:transform .3s;flex:none}
+.info{top:16px;left:16px;width:min(380px,calc(100vw - 32px))}
+.info h1{margin:0;font:700 18px/1.2 var(--fh)}
+#info-content{padding:0 16px 16px}
+#era-name{font:700 15px/1.3 var(--fh);color:var(--acc);margin:0 0 4px}
+#info-desc-display{margin:0 0 12px;color:#c4ccd8;font-size:14px;line-height:1.55;word-break:keep-all}
+.read{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-top:4px}
+.read .lbl{color:var(--mute);font-size:13px;min-width:4.6em}
+.read b{font-weight:700;font-family:var(--fn);white-space:nowrap}
+.read .note{color:var(--mute);font-size:12.5px}
+#time-display .big{font:700 40px/1 var(--fn);letter-spacing:-.01em}
+#time-display .unit{font-size:18px;color:var(--acc)}
+.doom-tag{color:#ff9d8a}
+.opts{top:16px;right:16px;width:250px}
+.otitle{font-weight:700;font-size:14px}.gear{display:none;width:22px;height:22px}
+#options-content{padding:4px 14px 14px;display:flex;flex-direction:column;gap:12px}
+.sel{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}
+.sel select{background:#0b0f17;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px;min-height:40px}
+.sw{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:36px;font-size:14px}
+.sw input{position:absolute;opacity:0;pointer-events:none}
+.sw i{position:relative;flex:none;width:40px;height:22px;border-radius:99px;background:#2a3140;transition:.2s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+i{background:var(--acc)}.sw input:checked+i::after{transform:translateX(18px)}
+.sw input:focus-visible+i{outline:2px solid #fff;outline-offset:2px}
+.sw small{display:block;color:var(--acc);font-size:11.5px}
+.graph{right:16px;top:240px;width:320px;padding:10px 12px 8px}
+.graph h3{margin:0 0 6px;font:700 13.5px/1.3 var(--fh)}
+#stats-chart{display:block;width:100%;height:120px}
+#stats-chart .cl1{fill:none;stroke:#ff9f6e;stroke-width:2}#stats-chart .cl2{fill:none;stroke:var(--acc);stroke-width:2}
+#stats-chart .cax{stroke:var(--line)}#stats-chart .ct{fill:var(--mute);font-size:10px;text-anchor:middle}#stats-chart .cnow{stroke:#ff5a5a;stroke-width:1.5}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute)}.lg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+#focus-card{left:16px;bottom:200px;width:min(340px,calc(100vw - 32px));padding:14px 16px}
+#focus-card h3{margin:0 0 6px;font:700 16px/1.3 var(--fh);color:var(--acc2)}
+#focus-card p{margin:0;font-size:13.5px;color:#cbd2dd;line-height:1.6;word-break:keep-all}
+.x{position:absolute;top:4px;right:4px;width:40px;height:40px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer}
+#bottom-panel{left:50%;bottom:16px;transform:translateX(-50%);width:min(960px,calc(100vw - 32px))}
+#controls-content{padding:2px 18px 16px;display:flex;flex-direction:column;gap:12px}
+.trow{display:flex;align-items:center;gap:14px}
+#play-btn{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:var(--acc);color:#061020;display:grid;place-items:center;cursor:pointer}
+#play-btn svg{width:22px;height:22px}
+.tl{flex:1;position:relative}
+.tl .ends{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:6px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer;touch-action:pan-x}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(255,255,255,.2)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:var(--acc);box-shadow:0 0 12px var(--acc)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--acc)}
+input[type=range]:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.nav{display:flex;flex-wrap:wrap;gap:8px}
+.nav button{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+.nav button:hover{background:rgba(255,255,255,.12)}
+.nav button svg{width:18px;height:18px;flex:none}
+.nav button.on{background:var(--acc);color:#0a1020;border-color:transparent}
+.nav .doom{margin-left:auto;border-color:rgba(255,140,120,.45);color:#ffc2b5}
+.cam{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.cam .h{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+#era-chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:none}
+#era-chips::-webkit-scrollbar{display:none}
+.chip{flex:none;scroll-snap-align:start;min-height:52px;padding:6px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer;text-align:left}
+.chip b{display:block;font:700 14px/1.2 var(--fh)}.chip span{display:block;font-size:11.5px;color:var(--mute)}
+.chip.on{background:var(--acc);color:#0a1020;border-color:transparent}.chip.on span{color:#1d2a44}
+#era-ticks{position:absolute;left:9px;right:9px;bottom:30px;height:0}
+.tick{position:absolute;transform:translateX(-50%)}
+.tick i{position:absolute;left:0;top:-2px;width:1px;height:8px;background:var(--acc);opacity:.7}
+.tick em{position:absolute;bottom:8px;left:0;transform:translateX(-50%);font-style:normal;font-size:10.5px;color:var(--mute);white-space:nowrap}
+#atlas-panel{right:16px;top:72px;width:330px;max-height:calc(100vh - 380px);min-height:220px;display:flex;flex-direction:column;padding:14px 12px 10px}
+#atlas-panel h3{margin:0 0 2px;font:700 18px/1.2 var(--fh);color:var(--acc2)}
+#atlas-panel .sub{margin:0 0 8px;font-size:12.5px;color:var(--mute);padding-right:30px}
+#atlas-list{overflow-y:auto;flex:1;padding-right:4px}
+#atlas-list h4{margin:10px 2px 6px;font:700 13px/1 var(--fh);color:var(--acc)}
+#atlas-list button{display:block;width:100%;text-align:left;min-height:44px;padding:7px 10px;margin-bottom:5px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer}
+#atlas-list button:hover{background:rgba(255,255,255,.1)}
+#atlas-list button.on{border-color:var(--acc2);background:rgba(255,209,102,.14)}
+#atlas-list b{display:block;font-size:14px}#atlas-list span{display:block;font-size:12px;color:var(--mute)}
+#obj-label{position:fixed;left:0;top:0;z-index:20;pointer-events:none;margin:-34px 0 0 14px;padding:3px 10px;border-radius:999px;background:rgba(10,14,30,.8);border:1px solid var(--acc2);color:#fff;font-size:13px;white-space:nowrap}
+#obj-label2,#obj-label3{position:fixed;left:0;top:0;z-index:20;pointer-events:none;margin:22px 0 0 -40px;padding:3px 10px;border-radius:999px;background:rgba(10,14,30,.8);border:1px solid #9fc3ff;color:#fff;font-size:13px;white-space:nowrap}
+.plab{position:fixed;left:0;top:0;z-index:19;pointer-events:none;margin:-22px 0 0 6px;font-size:12px;color:#dfe6ff;text-shadow:0 1px 4px #000,0 0 8px #000;white-space:nowrap}
+#obj-label::before{content:"";position:absolute;left:-14px;top:50%;width:14px;height:1px;background:var(--acc2)}
+#focus-text .fz{color:#fff}#focus-text .fd{color:var(--mute);font-size:12.5px}#focus-text small{color:var(--mute)}
+#tour-card{left:50%;transform:translateX(-50%);top:16px;width:min(560px,calc(100vw - 32px));padding:16px 20px}
+.b-only,.c-only{display:none!important}
+@media(max-width:760px){
+  .info{width:calc(100vw - 92px);top:12px;left:12px}
+  .opts{width:auto;top:12px;right:12px}
+  .opts .otitle,.opts .toggle-icon{display:none}.opts .gear{display:block}
+  .opts #options-content{position:absolute;right:0;top:52px;width:250px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding-top:12px}
+  #bottom-panel{bottom:10px;width:calc(100vw - 20px)}
+  #controls-content{padding:2px 12px 12px;gap:10px}
+  .cam,.tl .mid{display:none}
+  .nav button{padding:8px 12px;font-size:13px}
+  .nav .doom{margin-left:0}
+  #info-desc-display{font-size:13px;margin-bottom:8px}
+  #atlas-panel{left:12px;right:12px;width:auto;top:120px;max-height:calc(100vh - 380px)}
+  #time-display .big{font-size:30px}
+  .graph{display:none}
+  #focus-card{bottom:auto;top:200px}
+  .cam{gap:10px}
+}
+</style>
+
+<div id="ui-layer" class="hidden fade">
+  <header class="panel info">
+    <div class="toggle-header" data-target="info-content"><h1>빅뱅 시뮬레이터</h1><svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 15l7-7 7 7"/></svg></div>
+    <div id="info-content">
+      <p id="era-name"></p>
+      <p id="info-desc-display"></p>
+      <div id="era-text" class="c-only"></div>
+      <div class="read" id="time-display"></div>
+      <div class="read" id="temp-display"></div>
+      <div class="read b-only"><span class="lbl">적색편이 z</span><b id="z-display">∞</b><span class="note">빛이 늘어난 정도</span></div>
+      <div class="read" id="size-display"></div>
+    </div>
+  </header>
+
+  <aside class="panel opts" id="opts-panel">
+    <div class="toggle-header" data-target="options-content"><span class="otitle">설정 및 옵션</span><svg class="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><svg class="toggle-icon" style="transform:rotate(180deg)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 15l7-7 7 7"/></svg></div>
+    <div id="options-content" class="hidden">
+      <label class="sel">화면 비율<select id="ratio-select"><option value="auto">전체 화면</option><option value="9:16">스마트폰 (9:16)</option><option value="16:9">태블릿 (16:9)</option><option value="4:3">노트북 (4:3)</option></select></label>
+      <label class="sw"><input type="checkbox" id="grid-toggle"><i></i><span>공간 격자<small id="grid-info" class="hidden">1칸 ≈ —</small></span></label>
+      <label class="sw"><input type="checkbox" id="cmb-toggle" checked><i></i><span>우주배경복사 (CMB)</span></label>
+      <label class="sw"><input type="checkbox" id="graph-toggle" {{GRAPH_ON}}><i></i><span>통계 그래프</span></label>
+    </div>
+  </aside>
+
+  <section id="graph-panel" class="panel graph hidden">
+    <h3>우주 진화 그래프</h3>
+    <svg id="stats-chart" role="img" aria-label="별 탄생률과 우주 크기 그래프"></svg>
+    <div class="lg"><span><i style="background:#ff9f6e"></i>별 탄생률</span><span><i style="background:var(--acc)"></i>우주 크기(척도인자)</span><span>가로: 우주 나이(억 년)</span></div>
+  </section>
+
+  <div id="focus-card" class="panel hidden"><button class="x" id="focus-close" aria-label="닫기">×</button><h3 id="focus-title"></h3><p id="focus-text"></p></div>
+
+  <section id="atlas-panel" class="panel hidden" aria-label="천체 도감">
+    <button class="x" id="atlas-close" aria-label="닫기">×</button>
+    <h3>천체 도감</h3>
+    <p class="sub">영상 속 실존 천체를 골라 지금(138억 년)의 우주에서 찾아가 보세요.</p>
+    <div id="atlas-list"></div>
+  </section>
+  <div id="obj-label" class="hidden"></div>
+  <div id="obj-label2" class="hidden olab">우리 은하</div>
+  <div id="obj-label3" class="hidden olab">안드로메다 은하</div>
+  <div id="tour-card" class="panel hidden">
+    <button class="x" id="tour-close" aria-label="투어 끝내기">×</button>
+    <div class="ts" id="tour-step"></div>
+    <h3 id="tour-title"></h3>
+    <p id="tour-text"></p>
+    <button class="btn" id="tour-next">다음</button>
+  </div>
+
+  <footer id="bottom-panel" class="panel">
+    <div class="toggle-header" data-target="controls-content"><span style="font-weight:700;font-size:14px">타임라인 및 카메라</span><svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 15l7-7 7 7"/></svg></div>
+    <div id="controls-content">
+      <div id="era-chips" class="c-only"></div>
+      <div class="trow">
+        <button id="play-btn" aria-label="재생"><svg id="icon-play" viewBox="0 0 24 24" fill="currentColor" style="display:block;margin-left:3px"><path d="M8 5v14l11-7z"/></svg><svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 19h4V5H6zm8-14v14h4V5z"/></svg></button>
+        <div class="tl">
+          <div class="ends"><span>빅뱅</span><span class="mid">눈금은 초기 우주를 넓게 보여 줘요</span><span>지금 (138억 년)</span></div>
+          <div id="era-ticks" class="b-only"></div>
+          <input type="range" id="time-slider" min="0" max="1000" step="0.1" value="0" aria-label="우주 나이">
+        </div>
+      </div>
+      <div class="nav">
+        <button id="btn-fly-home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>전체 보기</button>
+        <button id="btn-fly-galaxy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 12c0-2 2-3 4-2s3 4 1 6-6 3-8 1-3-6 0-9 8-4 11-1"/></svg>은하 가까이</button>
+        <button id="btn-fly-bh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="10" ry="3.5"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>블랙홀 가까이</button>
+        <button id="btn-atlas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></svg>천체 도감</button>
+        <button id="btn-web" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6l7 4 9-5M11 10l-2 9M11 10l8 7M4 6l5 13M20 5l-1 12"/><circle cx="11" cy="10" r="1.6" fill="currentColor"/></svg>구조 보기</button>
+        <button id="tour-btn" class="c-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2l3 7h7l-5.5 4.5 2 7.5L12 17l-6.5 4 2-7.5L2 9h7z"/></svg>탐험 투어</button>
+        <button id="btn-open-doom" class="doom">우주의 끝 보기</button>
+      </div>
+      <div class="cam">
+        <div><div class="h"><span>좌우 회전</span><span id="rotation-val">0°</span></div><input type="range" id="rotation-slider" min="0" max="360" step="1" value="45" aria-label="좌우 회전"></div>
+        <div><div class="h"><span>위아래 기울기</span><span id="tilt-val">위 15°</span></div><input type="range" id="tilt-slider" min="-180" max="180" step="1" value="15" aria-label="위아래 기울기"></div>
+        <div><div class="h"><span>줌 (확대/축소)</span><span id="zoom-val">1.0배</span></div><input type="range" id="zoom-slider" min="0" max="100" step="0.1" value="0" aria-label="줌"></div>
+      </div>
+    </div>
+  </footer>
+</div>
+
+{{THEME_CSS}}
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.136.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.136.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.136.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.136.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.136.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.136.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.136.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+{{ENGINE}}
+</script>
+<script>
+{
+  document.querySelectorAll('.toggle-header').forEach(h => h.addEventListener('click', () => {
+    const c = document.getElementById(h.dataset.target), ic = h.querySelector('.toggle-icon'); if (!c) return;
+    c.classList.toggle('hidden'); if (ic) ic.style.transform = c.classList.contains('hidden') ? 'rotate(180deg)' : 'rotate(0deg)';
+  }));
+  const CFG = {{CFG}};
+  CFG.capture = /capture/.test(location.hash);
+  const go = () => BigBangApp(CFG);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+}
+</script>
+</body>
+</html>

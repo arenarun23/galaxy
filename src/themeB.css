@@ -1,0 +1,32 @@
+<style>
+/* 시안 B · 관측소 HUD: 천문대 관제 화면처럼 수치와 우주 거미줄 구조를 강조 */
+.theme-B{--fh:'IBM Plex Sans KR',system-ui,sans-serif;--fb:'IBM Plex Sans KR',system-ui,sans-serif;--fn:'IBM Plex Mono',ui-monospace,monospace;--acc:#74e3d2;--acc2:#ff9e8a;--panel:rgba(2,9,14,.74);--line:rgba(116,227,210,.26);--r:2px;--mbg:#030b10}
+.theme-B .b-only{display:flex!important}
+.theme-B #era-ticks{display:block!important}
+.theme-B .panel::before,.theme-B .panel::after{content:"";position:absolute;width:12px;height:12px;border:2px solid var(--acc);pointer-events:none}
+.theme-B .panel::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
+.theme-B .panel::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+.theme-B .info{width:min(330px,calc(100vw - 32px))}
+.theme-B .info h1{font-size:15px;color:var(--acc)}
+.theme-B #era-name{color:#fff;font-size:17px}
+.theme-B .read{display:grid;grid-template-columns:5.6em minmax(0,1fr);align-items:baseline;padding:7px 0;border-top:1px solid rgba(116,227,210,.14);margin:0}
+.theme-B .read .note{grid-column:2;margin-top:-2px}
+.theme-B .read b,.theme-B #time-display .big{color:var(--acc);font-size:18px}
+.theme-B #time-display .big{font-size:30px}
+.theme-B #time-display .unit{grid-column:2;font-size:13px;color:var(--mute)}
+.theme-B #play-btn{border-radius:2px;background:transparent;border:1.5px solid var(--acc);color:var(--acc)}
+.theme-B .nav button{border-radius:2px;font-family:var(--fb)}
+.theme-B .btn{border-radius:2px}
+.theme-B .mbox,.theme-B .dbtn{border-radius:2px}
+.theme-B .tl .ends{margin-bottom:26px;font-family:var(--fn);font-size:11px}
+.theme-B .tl .mid{display:none}
+.theme-B .tick em{font-family:var(--fn);font-size:10px}
+.theme-B .graph{top:auto;bottom:250px}
+.theme-B #stats-chart{height:140px}
+.theme-B #stats-chart .cl2{stroke:#8aa6ff}
+.theme-B .lg i[style*="var(--acc)"]{background:#8aa6ff!important}
+.theme-B .sw input:checked+i{background:#1f6d63}
+.theme-B .sw i{border-radius:2px}.theme-B .sw i::after{border-radius:1px}
+.theme-B #focus-card{left:auto;right:16px;top:72px;bottom:auto}
+@media(max-width:760px){.theme-B .tick em{display:none}.theme-B .tl .ends{margin-bottom:10px}.theme-B .read{padding:4px 0}.theme-B #focus-card{top:220px;bottom:auto}}
+</style>
