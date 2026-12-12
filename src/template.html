@@ -95,7 +95,7 @@ button,select,input{font:inherit;color:inherit}
 
 <style>
 #ui-layer{position:absolute;inset:0;pointer-events:none;z-index:10;transition:opacity 1s}
-.panel{position:absolute;pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.panel{position:absolute;z-index:6;pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .toggle-header{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;min-height:44px;padding:8px 14px}
 .toggle-icon{width:20px;height:20px;color:var(--mute);transition:transform .3s;flex:none}
 .info{top:16px;left:16px;width:min(380px,calc(100vw - 32px))}
@@ -171,11 +171,20 @@ input[type=range]:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #atlas-list button:hover{background:rgba(255,255,255,.1)}
 #atlas-list button.on{border-color:var(--acc2);background:rgba(255,209,102,.14)}
 #atlas-list b{display:block;font-size:14px}#atlas-list span{display:block;font-size:12px;color:var(--mute)}
-#obj-label{position:fixed;left:0;top:0;z-index:20;pointer-events:none;margin:-34px 0 0 14px;padding:3px 10px;border-radius:999px;background:rgba(10,14,30,.8);border:1px solid var(--acc2);color:#fff;font-size:13px;white-space:nowrap}
-#obj-label2,#obj-label3{position:fixed;left:0;top:0;z-index:20;pointer-events:none;margin:22px 0 0 -40px;padding:3px 10px;border-radius:999px;background:rgba(10,14,30,.8);border:1px solid #9fc3ff;color:#fff;font-size:13px;white-space:nowrap}
-.plab{position:fixed;left:0;top:0;z-index:19;pointer-events:none;margin:-22px 0 0 6px;font-size:12px;color:#dfe6ff;text-shadow:0 1px 4px #000,0 0 8px #000;white-space:nowrap}
+#obj-label{position:fixed;left:0;top:0;z-index:5;pointer-events:none;margin:-34px 0 0 14px;padding:3px 10px;border-radius:999px;background:rgba(10,14,30,.8);border:1px solid var(--acc2);color:#fff;font-size:13px;white-space:nowrap}
+#obj-label2,#obj-label3{position:fixed;left:0;top:0;z-index:5;pointer-events:none;margin:22px 0 0 -40px;padding:3px 10px;border-radius:999px;background:rgba(10,14,30,.8);border:1px solid #9fc3ff;color:#fff;font-size:13px;white-space:nowrap}
+.plab{position:fixed;left:0;top:0;z-index:4;pointer-events:none;margin:-22px 0 0 6px;font-size:12px;color:#dfe6ff;text-shadow:0 1px 4px #000,0 0 8px #000;white-space:nowrap}
 #obj-label::before{content:"";position:absolute;left:-14px;top:50%;width:14px;height:1px;background:var(--acc2)}
 #focus-text .fz{color:#fff}#focus-text .fd{color:var(--mute);font-size:12.5px}#focus-text small{color:var(--mute)}
+/* 끌어서 옮기기·크기 조절 */
+.mov .handle{cursor:move;touch-action:none}
+.mov .grip{position:absolute;right:2px;bottom:2px;width:22px;height:22px;cursor:nwse-resize;touch-action:none;opacity:.7;background:linear-gradient(135deg,transparent 0 45%,var(--mute) 45% 52%,transparent 52% 64%,var(--mute) 64% 71%,transparent 71%)}
+.mov .grip:hover{opacity:1}
+.mov.sized{overflow:auto}
+.mov .mini{position:absolute;top:4px;right:44px;width:40px;height:40px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer}
+.mov.folded>*:not(.handle):not(.x):not(.mini){display:none!important}
+.mov.folded{height:auto!important;min-height:0!important}
+#focus-card .handle{padding-right:84px}
 #tour-card{left:50%;transform:translateX(-50%);top:16px;width:min(560px,calc(100vw - 32px));padding:16px 20px}
 .b-only,.c-only{display:none!important}
 @media(max-width:760px){
@@ -227,23 +236,25 @@ input[type=range]:focus-visible{outline:2px solid #fff;outline-offset:2px}
     <div class="lg"><span><i style="background:#ff9f6e"></i>별 탄생률</span><span><i style="background:var(--acc)"></i>우주 크기(척도인자)</span><span>가로: 우주 나이(억 년)</span></div>
   </section>
 
-  <div id="focus-card" class="panel hidden"><button class="x" id="focus-close" aria-label="닫기">×</button><h3 id="focus-title"></h3><p id="focus-text"></p></div>
+  <div id="focus-card" class="panel hidden mov"><button class="x" id="focus-close" aria-label="닫기">×</button><button class="mini" aria-label="접기/펴기">–</button><h3 id="focus-title" class="handle" title="끌어서 옮길 수 있어요"></h3><p id="focus-text"></p><div class="grip" title="끌어서 크기 조절"></div></div>
 
-  <section id="atlas-panel" class="panel hidden" aria-label="천체 도감">
+  <section id="atlas-panel" class="panel hidden mov" aria-label="천체 도감">
     <button class="x" id="atlas-close" aria-label="닫기">×</button>
-    <h3>천체 도감</h3>
+    <h3 class="handle" title="끌어서 옮길 수 있어요">천체 도감</h3>
     <p class="sub">영상 속 실존 천체를 골라 지금(138억 년)의 우주에서 찾아가 보세요.</p>
     <div id="atlas-list"></div>
+    <div class="grip" title="끌어서 크기 조절"></div>
   </section>
   <div id="obj-label" class="hidden"></div>
   <div id="obj-label2" class="hidden olab">우리 은하</div>
   <div id="obj-label3" class="hidden olab">안드로메다 은하</div>
-  <div id="tour-card" class="panel hidden">
+  <div id="tour-card" class="panel hidden mov">
     <button class="x" id="tour-close" aria-label="투어 끝내기">×</button>
     <div class="ts" id="tour-step"></div>
-    <h3 id="tour-title"></h3>
+    <h3 id="tour-title" class="handle" title="끌어서 옮길 수 있어요"></h3>
     <p id="tour-text"></p>
     <button class="btn" id="tour-next">다음</button>
+    <div class="grip" title="끌어서 크기 조절"></div>
   </div>
 
   <footer id="bottom-panel" class="panel">
@@ -294,6 +305,30 @@ input[type=range]:focus-visible{outline:2px solid #fff;outline-offset:2px}
     const c = document.getElementById(h.dataset.target), ic = h.querySelector('.toggle-icon'); if (!c) return;
     c.classList.toggle('hidden'); if (ic) ic.style.transform = c.classList.contains('hidden') ? 'rotate(180deg)' : 'rotate(0deg)';
   }));
+  // 창 옮기기·크기 조절 (위치와 크기는 이 브라우저에 기억)
+  const KEY = 'bb-panels-v1';
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
+  const clampBox = el => { const r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight; let x = Math.min(Math.max(r.left, 4 - r.width + 80), W - 80), y = Math.min(Math.max(r.top, 4), H - 48); el.style.left = x + 'px'; el.style.top = y + 'px'; };
+  const place = (el, s) => { if (s.x != null) { el.style.left = s.x + 'px'; el.style.top = s.y + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto'; el.style.transform = 'none'; } if (s.w) { el.style.width = s.w + 'px'; el.style.height = s.h + 'px'; el.style.maxHeight = 'none'; el.classList.add('sized'); } };
+  document.querySelectorAll('.mov').forEach(el => {
+    const id = el.id; if (saved[id]) place(el, saved[id]);
+    const handle = el.querySelector('.handle'), grip = el.querySelector('.grip'), mini = el.querySelector('.mini');
+    const drag = (target, onMove) => target && target.addEventListener('pointerdown', e => {
+      if (e.button > 0) return; e.preventDefault(); e.stopPropagation();
+      document.querySelectorAll('.mov').forEach(o => o.style.zIndex = ''); el.style.zIndex = 30;
+      const r = el.getBoundingClientRect(), sx = e.clientX, sy = e.clientY;
+      try { target.setPointerCapture(e.pointerId); } catch (_) {}
+      const mv = ev => onMove(ev.clientX - sx, ev.clientY - sy, r);
+      const up = () => { target.removeEventListener('pointermove', mv); target.removeEventListener('pointerup', up); target.removeEventListener('pointercancel', up); const b = el.getBoundingClientRect(); saved[id] = Object.assign(saved[id] || {}, { x: b.left, y: b.top }); if (el.classList.contains('sized')) Object.assign(saved[id], { w: b.width, h: b.height }); save(); };
+      target.addEventListener('pointermove', mv); target.addEventListener('pointerup', up); target.addEventListener('pointercancel', up);
+    });
+    drag(handle, (dx, dy, r) => { place(el, { x: Math.min(Math.max(r.left + dx, 8 - r.width + 100), innerWidth - 100), y: Math.min(Math.max(r.top + dy, 4), innerHeight - 50) }); });
+    drag(grip, (dx, dy, r) => { place(el, { x: r.left, y: r.top, w: Math.max(240, Math.min(innerWidth - r.left - 4, r.width + dx)), h: Math.max(120, Math.min(innerHeight - r.top - 4, r.height + dy)) }); });
+    if (mini) mini.addEventListener('click', () => { el.classList.toggle('folded'); mini.textContent = el.classList.contains('folded') ? '+' : '–'; });
+    if (handle) handle.addEventListener('dblclick', () => { delete saved[id]; save(); el.removeAttribute('style'); el.classList.remove('sized'); });
+  });
+  addEventListener('resize', () => document.querySelectorAll('.mov[style]').forEach(clampBox));
   const CFG = {{CFG}};
   CFG.capture = /capture/.test(location.hash);
   const go = () => BigBangApp(CFG);
