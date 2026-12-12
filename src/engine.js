@@ -1169,9 +1169,13 @@ function BigBangApp(CFG) {
     const GLY = 1 / 46.5;
     const structGroup = new THREE.Group(); scene.add(structGroup);
     const structMats = [];
-    function structPoints(pts, color, size) {
+    // 둥글게 빛나는 점 무늬 (네모 점 대신)
+    const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,0.9)'); g.addColorStop(0.45, 'rgba(255,255,255,0.25)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+    const flareTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.08, 'rgba(230,240,255,0.95)'); g.addColorStop(0.25, 'rgba(160,190,255,0.3)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+      x.globalCompositeOperation = 'lighter'; for (const [w, h] of [[128, 3], [3, 128]]) { const lg = x.createLinearGradient(64 - w / 2, 64 - h / 2, 64 + w / 2, 64 + h / 2); lg.addColorStop(0, 'rgba(200,220,255,0)'); lg.addColorStop(0.5, 'rgba(220,235,255,0.7)'); lg.addColorStop(1, 'rgba(200,220,255,0)'); x.fillStyle = lg; x.fillRect(64 - w / 2, 64 - h / 2, w, h); } return new THREE.CanvasTexture(c); })();
+    function structPoints(pts, color, size, map = dotTex) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-      const m = new THREE.PointsMaterial({ color, size, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
+      const m = new THREE.PointsMaterial({ color, size: size * 2.2 * DPR, map, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
       const p = new THREE.Points(g, m); p.frustumCulled = false; p.visible = false; structGroup.add(p); structMats.push(m); return p;
     }
     function structSphere(color) { // 공동: 은하가 거의 없는 속 + 벽을 따라 늘어선 은하들 + 은은한 경계
@@ -1204,7 +1208,13 @@ function BigBangApp(CFG) {
     { const s = sheet(farDir(), 1.38 * GLY, 0.5 * GLY, 0.12, 900, 0.02 * GLY); STR.sgw = { obj: structPoints(s.pts, 0xffd27a, 2.4), c: s.center, size: 1.38 * GLY, dir: s.n.clone().multiplyScalar(0.8).addScaledVector(s.a, 0.35).normalize() }; }
     { const s = sheet(farDir().setLength(0.62), 10 * GLY, 7.2 * GLY, 0.08, 2600, 0.3 * GLY); STR.hcb = { obj: structPoints(s.pts, 0xffb067, 2.0), c: s.center, size: 10 * GLY, dir: s.n.clone().multiplyScalar(0.8).addScaledVector(s.a, 0.35).normalize() }; }
     { const s = arc(farDir().setLength(0.55), 1.6 * GLY, 2.1, 700, 0.05 * GLY); STR.arc = { obj: structPoints(s.pts, 0x9fe3ff, 2.4), c: s.center, size: 3.3 * GLY, dir: s.n.clone() }; }
-    { const s = blob(farDir().setLength(0.6), 4 * GLY, 73); STR.lqg = { obj: structPoints(s.pts, 0xcfe2ff, 5.0), c: s.center, size: 4 * GLY }; }
+    { // 거대 퀘이사군: 퀘이사 73개(눈부신 점) + 그 주변 은하들의 희미한 무리
+      const s = blob(farDir().setLength(0.6), 4 * GLY, 73), grp = new THREE.Group(); grp.visible = false;
+      const q = structPoints(s.pts, 0xe6efff, 7, flareTex); structGroup.remove(q); q.visible = true; grp.add(q);
+      const hz = []; for (let i = 0; i < s.pts.length; i += 3) for (let k = 0; k < 14; k++) { const d = randDir().multiplyScalar(Math.abs(gauss()) * 0.09 * GLY); hz.push(s.pts[i] + d.x, s.pts[i + 1] + d.y, s.pts[i + 2] + d.z); }
+      const h = structPoints(hz, 0x8fa8ff, 1.6); structGroup.remove(h); h.visible = true; grp.add(h);
+      structGroup.add(grp); STR.lqg = { obj: grp, c: s.center, size: 4 * GLY };
+    }
     for (const [k, d, col] of [['bootes', 0.33, 0x8fd3ff], ['eridanus', 1.8, 0xb7a6ff]]) { const c = emptiest(Math.max(d, 0.6) * GLY); const m = structSphere(col); m.position.copy(c); m.scale.setScalar(d / 2 * GLY); STR[k] = { obj: m, c, size: d * GLY, sphere: true }; }
     { const m = structSphere(0x9fffd0); STR.kbc = { obj: m, c: null, size: 2 * GLY, around: home, sphere: true }; }
     { // 라니아케아: 은하 약 10만 개의 무리 + 거대 인력체(Great Attractor)로 모이는 은하 흐름선
